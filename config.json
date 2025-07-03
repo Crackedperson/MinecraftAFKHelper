@@ -1,0 +1,41 @@
+{
+    "server": {
+        "host": "localhost",
+        "port": 25565,
+        "username": "AFKBot",
+        "password": "",
+        "version": "1.20.1",
+        "auth": "offline"
+    },
+    "antiAfk": {
+        "enabled": true,
+        "movementInterval": 30000,
+        "actionInterval": 45000,
+        "chatInterval": 120000,
+        "randomMovement": true,
+        "randomActions": ["jump", "sneak", "look"]
+    },
+    "chatMessages": {
+        "enabled": true,
+        "customMessages": [
+            "Still here and active!",
+            "AFK but monitoring the server",
+            "Keeping the connection alive",
+            "Bot is working perfectly"
+        ],
+        "responseEnabled": true,
+        "responseKeywords": ["bot", "afk", "alive", "active"],
+        "responseMessage": "Yes, I'm an AFK bot and I'm currently active!"
+    },
+    "reconnection": {
+        "enabled": true,
+        "maxAttempts": 5,
+        "delay": 10000,
+        "backoffMultiplier": 1.5
+    },
+    "logging": {
+        "level": "info",
+        "showChat": true,
+        "showMovement": false
+    }
+}

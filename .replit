@@ -1,0 +1,36 @@
+modules = ["nodejs-20"]
+
+[nix]
+channel = "stable-24_05"
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Minecraft AFK Bot"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "minecraft-afk-bot"
+
+[[workflows.workflow]]
+name = "Minecraft AFK Bot"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm install mineflayer && node index.js"
+
+[[workflows.workflow]]
+name = "minecraft-afk-bot"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm install mineflayer && node index.js"
