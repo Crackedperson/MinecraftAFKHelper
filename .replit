@@ -13,24 +13,17 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Minecraft AFK Bot"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "minecraft-afk-bot"
+args = "Web AFK Bot"
 
 [[workflows.workflow]]
-name = "Minecraft AFK Bot"
+name = "Web AFK Bot"
 author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "npm install mineflayer && node index.js"
+args = "node webApp.js"
+waitForPort = 5000
 
-[[workflows.workflow]]
-name = "minecraft-afk-bot"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "npm install mineflayer && node index.js"
+[[ports]]
+localPort = 5000
+externalPort = 80
