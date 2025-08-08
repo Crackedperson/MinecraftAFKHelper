@@ -193,6 +193,68 @@
         .chat-input {
             flex: 1;
         }
+
+        .console-container {
+            background: white;
+            border-radius: 15px;
+            padding: 0;
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .console-output {
+            flex: 1;
+            overflow-y: auto;
+            background: #1a202c;
+            color: #e2e8f0;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            padding: 15px;
+            border-radius: 8px 8px 0 0;
+            line-height: 1.4;
+        }
+        
+        .console-log {
+            margin-bottom: 5px;
+            padding: 2px 0;
+        }
+        
+        .console-log.info { color: #68d391; }
+        .console-log.warn { color: #ed8936; }
+        .console-log.error { color: #fc8181; }
+        .console-log.debug { color: #90cdf4; }
+        .console-log.chat { color: #b794f6; }
+        
+        .log-time {
+            color: #a0aec0;
+            font-weight: bold;
+        }
+        
+        .log-message {
+            margin-left: 10px;
+        }
+        
+        .console-input-container {
+            display: flex;
+            gap: 10px;
+            padding: 15px;
+            background: #2d3748;
+            border-radius: 0 0 8px 8px;
+        }
+        
+        .console-input {
+            flex: 1;
+            background: #1a202c;
+            color: #e2e8f0;
+            border: 1px solid #4a5568;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .console-input:focus {
+            border-color: #667eea;
+            background: #2d3748;
+        }
         
         .configs-list {
             max-height: 300px;
@@ -362,7 +424,7 @@
             </div>
             
             <!-- Live Chat -->
-            <div class="card full-width">
+            <div class="card">
                 <h2>Live Chat Monitor</h2>
                 <div class="chat-container">
                     <div id="chatMessages" class="chat-messages">
@@ -373,6 +435,24 @@
                     <div class="chat-input-container">
                         <input type="text" id="chatInput" class="chat-input" placeholder="Send a message through the bot...">
                         <button type="button" class="button" onclick="sendChatMessage()">Send</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Console -->
+            <div class="card">
+                <h2>Bot Console</h2>
+                <div class="console-container">
+                    <div id="consoleOutput" class="console-output">
+                        <div class="console-log info">
+                            <span class="log-time">[SYSTEM]</span>
+                            <span class="log-message">Console initialized. Bot logs will appear here.</span>
+                        </div>
+                    </div>
+                    <div class="console-input-container">
+                        <input type="text" id="consoleInput" class="console-input" placeholder="Enter bot command (e.g., /help, /stop, /status)...">
+                        <button type="button" class="button" onclick="sendConsoleCommand()">Execute</button>
+                        <button type="button" class="button danger" onclick="clearConsole()">Clear</button>
                     </div>
                 </div>
             </div>
@@ -394,14 +474,21 @@
         function setupSocketListeners() {
             socket.on('bot-status', function(data) {
                 updateBotStatus(data);
+                addConsoleLog('info', data.message || `Bot ${data.configId} status: ${data.status}`);
             });
             
             socket.on('chat-message', function(data) {
                 addChatMessage(data.username, data.message, data.messageType);
+                addConsoleLog('chat', `[CHAT] ${data.username}: ${data.message}`);
             });
             
             socket.on('message-sent', function(data) {
                 addChatMessage('You', data.message, 'bot');
+                addConsoleLog('info', `[BOT] Message sent: ${data.message}`);
+            });
+
+            socket.on('bot-log', function(data) {
+                addConsoleLog(data.level, data.message);
             });
         }
         
@@ -629,6 +716,109 @@
                 addCustomMessage();
             }
         });
+
+        // Console Functions
+        function addConsoleLog(level, message) {
+            const consoleOutput = document.getElementById('consoleOutput');
+            const logDiv = document.createElement('div');
+            logDiv.className = `console-log ${level}`;
+            
+            const timestamp = new Date().toLocaleTimeString();
+            logDiv.innerHTML = `
+                <span class="log-time">[${timestamp}]</span>
+                <span class="log-message">${message}</span>
+            `;
+            
+            consoleOutput.appendChild(logDiv);
+            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+            
+            // Keep only last 500 log entries to prevent memory issues
+            while (consoleOutput.children.length > 500) {
+                consoleOutput.removeChild(consoleOutput.firstChild);
+            }
+        }
+
+        function sendConsoleCommand() {
+            const input = document.getElementById('consoleInput');
+            const command = input.value.trim();
+            
+            if (!command) return;
+            
+            // Add command to console display
+            addConsoleLog('debug', `> ${command}`);
+            
+            // Handle built-in console commands
+            if (command === '/help') {
+                addConsoleLog('info', 'Available commands:');
+                addConsoleLog('info', '/help - Show this help message');
+                addConsoleLog('info', '/status - Show bot status');
+                addConsoleLog('info', '/clear - Clear console');
+                addConsoleLog('info', '/stop <botId> - Stop specific bot');
+                addConsoleLog('info', '/list - List running bots');
+                addConsoleLog('info', 'Any other command will be sent to the active bot');
+            } else if (command === '/clear') {
+                clearConsole();
+                input.value = '';
+                return;
+            } else if (command === '/status') {
+                if (currentBotId) {
+                    addConsoleLog('info', `Current bot: ${currentBotId} (active)`);
+                } else {
+                    addConsoleLog('warn', 'No bot currently active');
+                }
+            } else if (command.startsWith('/stop ')) {
+                const botId = command.split(' ')[1];
+                if (botId) {
+                    socket.emit('stop-bot', { configId: parseInt(botId) });
+                    addConsoleLog('info', `Stopping bot ${botId}...`);
+                } else {
+                    addConsoleLog('error', 'Usage: /stop <botId>');
+                }
+            } else if (command === '/list') {
+                addConsoleLog('info', 'Requesting bot list...');
+                socket.emit('list-bots');
+            } else {
+                // Send command to active bot
+                if (currentBotId) {
+                    if (command.startsWith('/')) {
+                        // Minecraft command
+                        socket.emit('send-message', { configId: currentBotId, message: command });
+                        addConsoleLog('info', `Sent command to bot ${currentBotId}: ${command}`);
+                    } else {
+                        // Chat message
+                        socket.emit('send-message', { configId: currentBotId, message: command });
+                        addConsoleLog('info', `Sent message to bot ${currentBotId}: ${command}`);
+                    }
+                } else {
+                    addConsoleLog('error', 'No active bot. Start a bot first.');
+                }
+            }
+            
+            input.value = '';
+        }
+
+        function clearConsole() {
+            const consoleOutput = document.getElementById('consoleOutput');
+            consoleOutput.innerHTML = `
+                <div class="console-log info">
+                    <span class="log-time">[SYSTEM]</span>
+                    <span class="log-message">Console cleared.</span>
+                </div>
+            `;
+        }
+
+        // Handle Enter key in console input
+        document.getElementById('consoleInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendConsoleCommand();
+            }
+        });
+
+        // Add some initial console logs
+        setTimeout(() => {
+            addConsoleLog('info', 'Bot console ready. Type /help for available commands.');
+            addConsoleLog('info', 'Start a bot to begin monitoring logs and sending commands.');
+        }, 100);
     </script>
 </body>
 </html>
